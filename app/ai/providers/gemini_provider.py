@@ -11,6 +11,57 @@ from app.schemas.evaluation import AIEvaluationResult
 logger = logging.getLogger(__name__)
 
 
+# Gemini's API schema subset does not accept Pydantic's
+# additionalProperties keyword. Keep this provider schema explicit and
+# validate the returned JSON with the canonical Pydantic model afterwards.
+FACTOR_RESPONSE_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "status": {
+            "type": "STRING",
+            "enum": ["evaluated", "not_evaluated", "uncertain"],
+        },
+        "score": {
+            "type": "NUMBER",
+            "minimum": 0,
+            "maximum": 10,
+            "nullable": True,
+        },
+        "reason": {"type": "STRING"},
+        "evidence": {
+            "type": "ARRAY",
+            "items": {"type": "STRING"},
+        },
+    },
+    "required": ["status", "score", "reason", "evidence"],
+}
+
+GEMINI_EVALUATION_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "program_interest": FACTOR_RESPONSE_SCHEMA,
+        "joining_readiness": FACTOR_RESPONSE_SCHEMA,
+        "career_motivation": FACTOR_RESPONSE_SCHEMA,
+        "program_readiness": FACTOR_RESPONSE_SCHEMA,
+        "joining_intent_signals": FACTOR_RESPONSE_SCHEMA,
+        "contradictions": {
+            "type": "ARRAY",
+            "items": {"type": "STRING"},
+        },
+        "manual_review_recommended": {"type": "BOOLEAN"},
+    },
+    "required": [
+        "program_interest",
+        "joining_readiness",
+        "career_motivation",
+        "program_readiness",
+        "joining_intent_signals",
+        "contradictions",
+        "manual_review_recommended",
+    ],
+}
+
+
 class GeminiProvider(LLMProvider):
     provider_name = "gemini"
 
@@ -44,13 +95,13 @@ class GeminiProvider(LLMProvider):
             response = self.client.models.generate_content(
                 model=self.model,
                 contents=(
-                    "Evaluate this candidate data using the system instructions.\n"
-                    f"CANDIDATE_DATA:\n{candidate_json}"
+                    "Evaluate this candidate data using the system instructions.\\n"
+                    f"CANDIDATE_DATA:\\n{candidate_json}"
                 ),
                 config=types.GenerateContentConfig(
                     system_instruction=prompt,
                     response_mime_type="application/json",
-                    response_schema=AIEvaluationResult,
+                    response_schema=GEMINI_EVALUATION_SCHEMA,
                     temperature=0,
                 ),
             )

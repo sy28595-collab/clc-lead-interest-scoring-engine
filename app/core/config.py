@@ -6,7 +6,7 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "CLC Lead Interest Scoring Engine"
     APP_ENV: str = "development"
-    DEBUG: bool = True
+    DEBUG: bool = False
 
     LLM_PROVIDER: str = "none"
     LLM_MODEL: str = ""

@@ -1,0 +1,84 @@
+
+import pytest
+
+from app.scoring.calculator import calculate_score
+
+
+def test_all_factors_evaluated():
+    evaluations = {
+        "program_interest": {"status": "evaluated", "score": 10},
+        "joining_readiness": {"status": "evaluated", "score": 8},
+        "career_motivation": {"status": "evaluated", "score": 8},
+        "program_readiness": {"status": "evaluated", "score": 6},
+        "joining_intent_signals": {"status": "evaluated", "score": 10},
+    }
+
+    result = calculate_score(evaluations)
+
+    assert result.score == 87.0
+    assert result.label == "High Intent"
+    assert result.coverage == 100.0
+    assert result.manual_review_required is False
+
+
+def test_missing_factors_are_not_zero():
+    evaluations = {
+        "program_interest": {"status": "evaluated", "score": 8},
+        "joining_readiness": {"status": "evaluated", "score": 10},
+        "career_motivation": {"status": "not_evaluated", "score": None},
+        "program_readiness": {"status": "not_evaluated", "score": None},
+        "joining_intent_signals": {"status": "not_evaluated", "score": None},
+    }
+
+    result = calculate_score(evaluations)
+
+    assert result.score == 90.0
+    assert result.coverage == 50.0
+    assert result.manual_review_required is True
+
+
+def test_uncertain_factors_are_excluded():
+    evaluations = {
+        "program_interest": {"status": "evaluated", "score": 8},
+        "joining_readiness": {"status": "uncertain", "score": None},
+        "career_motivation": {"status": "evaluated", "score": 6},
+        "program_readiness": {"status": "not_evaluated", "score": None},
+        "joining_intent_signals": {"status": "evaluated", "score": 10},
+    }
+
+    result = calculate_score(evaluations)
+
+    assert result.coverage == 65.0
+    assert result.score == 80.8
+    assert result.manual_review_required is False
+
+
+def test_no_evaluated_factors_raises_error():
+    evaluations = {
+        "program_interest": {"status": "not_evaluated", "score": None},
+        "joining_readiness": {"status": "not_evaluated", "score": None},
+        "career_motivation": {"status": "uncertain", "score": None},
+        "program_readiness": {"status": "not_evaluated", "score": None},
+        "joining_intent_signals": {"status": "not_evaluated", "score": None},
+    }
+
+    with pytest.raises(ValueError):
+        calculate_score(evaluations)
+
+
+def test_score_boundary_labels():
+    base = {
+        "joining_readiness": {"status": "evaluated", "score": 8},
+        "career_motivation": {"status": "evaluated", "score": 8},
+        "program_readiness": {"status": "evaluated", "score": 8},
+        "joining_intent_signals": {"status": "evaluated", "score": 8},
+    }
+
+    evaluations = {
+        **base,
+        "program_interest": {"status": "evaluated", "score": 8},
+    }
+
+    result = calculate_score(evaluations)
+
+    assert result.label == "Interested"

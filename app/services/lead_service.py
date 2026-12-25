@@ -17,20 +17,50 @@ logger = logging.getLogger("clc_lead_engine")
 def build_evaluator_payload(
     lead: LeadEvaluationRequest,
 ) -> dict:
+    """Return only approved, non-identifying evidence required for scoring."""
     data = lead.model_dump(
         mode="json",
         exclude_none=True,
     )
 
-    education_work = data.get("education_work") or {}
+    raw_education_work = data.get("education_work") or {}
+    education_work = {}
 
-    professional = education_work.get("working_professional")
+    # Explicit allowlists prevent personal identifiers, institution/company
+    # names, salary, and unrelated operational fields reaching the LLM.
+    student = raw_education_work.get("student_fresher")
+    if student is not None:
+        education_work["student_fresher"] = {
+            key: student[key]
+            for key in ("study_status", "stream", "course_degree", "passing_year")
+            if key in student
+        }
+
+    professional = raw_education_work.get("working_professional")
     if professional is not None:
-        professional.pop("current_salary", None)
+        education_work["working_professional"] = {
+            key: professional[key]
+            for key in ("highest_qualification", "work_category", "job_role", "experience")
+            if key in professional
+        }
+
+    homemaker = raw_education_work.get("homemaker_career_restart")
+    if homemaker is not None:
+        education_work["homemaker_career_restart"] = {
+            key: homemaker[key]
+            for key in ("highest_qualification", "career_break")
+            if key in homemaker
+        }
+
+    freelancer = raw_education_work.get("business_freelancer")
+    if freelancer is not None:
+        education_work["business_freelancer"] = {
+            key: freelancer[key]
+            for key in ("work_description", "highest_qualification")
+            if key in freelancer
+        }
 
     goals = data.get("candidate_goals") or {}
-
-    # Only fields approved for scoring are passed to the LLM.
     scoring_goals = {
         key: goals[key]
         for key in (
@@ -53,14 +83,13 @@ def evaluate_lead(
     evaluator: AIEvaluator,
     db: Session,
 ) -> LeadEvaluationResponse:
-    original_data = lead.model_dump(
-        mode="json",
-        exclude_none=True,
-    )
+    # Persist the same minimized payload used by the evaluator. Do not retain
+    # name, phone, email, location, salary, company, or institution identifiers.
+    safe_input = build_evaluator_payload(lead)
 
     provider = evaluator.provider
     record = LeadEvaluation(
-        original_input=original_data,
+        original_input=safe_input,
         evaluation_status="processing",
         provider_name=getattr(provider, "provider_name", settings.LLM_PROVIDER),
         model_name=getattr(provider, "model", settings.LLM_MODEL) or None,
@@ -74,8 +103,7 @@ def evaluate_lead(
     record_id = record.id
 
     try:
-        candidate_data = build_evaluator_payload(lead)
-        ai_result = evaluator.evaluate_candidate(candidate_data)
+        ai_result = evaluator.evaluate_candidate(safe_input)
 
         scoring_result = calculate_score(
             ai_result.model_dump(mode="json")
@@ -86,7 +114,6 @@ def evaluate_lead(
         record.label = scoring_result.label
         record.coverage = scoring_result.coverage
 
-        # The AI prompt marks material contradictions for review.
         record.manual_review_required = (
             scoring_result.manual_review_required
             or ai_result.manual_review_recommended

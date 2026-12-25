@@ -574,6 +574,35 @@ python -m pytest --cov=app --cov-report=term-missing
 
 The test suite includes scoring boundaries, missing-evidence handling, evaluator-payload exclusions, API response shape, API validation/failure behaviour, readiness checks and database migration idempotency.
 
+### Production deployment preparation
+
+The repository includes a `Procfile` for platforms that support Procfile-based Python web services:
+
+```text
+web: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+```
+
+Configure these environment variables in the hosting platform's secret/configuration dashboard (do not commit production values):
+
+| Variable | Production guidance |
+|---|---|
+| `APP_ENV` | `production` |
+| `DEBUG` | `false` |
+| `LLM_PROVIDER` | `gemini` |
+| `LLM_MODEL` | Approved Gemini model identifier |
+| `GEMINI_API_KEY` | Store as a secret |
+| `DATABASE_URL` | Managed PostgreSQL connection URL |
+| `LLM_TIMEOUT_SECONDS` | `30` initially; tune from observed latency |
+| `MAX_REQUEST_BODY_BYTES` | `65536` unless the company approves another limit |
+
+Use `/health` as a liveness check and `/ready` as a readiness check after database and provider configuration. Run the database migration as a controlled release/deployment step before routing production traffic:
+
+```bash
+python -m app.database.migrations
+```
+
+Do not use the local SQLite database for a multi-instance production deployment. Configure managed PostgreSQL, backups, restricted database credentials, TLS, secret rotation and a documented retention/deletion policy. Keep authentication/authorization and rate limiting behind the company's approved gateway or implement them after the deployment topology is confirmed.
+
 ### Current limitations before production
 
 - Gemini is the implemented provider; Claude is not yet implemented.

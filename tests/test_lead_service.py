@@ -1,9 +1,8 @@
-
 from app.schemas.lead import LeadEvaluationRequest
 from app.services.lead_service import build_evaluator_payload
 
 
-def test_personal_information_excluded():
+def test_personal_information_salary_and_operational_fields_excluded():
     lead = LeadEvaluationRequest(
         personal_information={
             "full_name": "Test Candidate",
@@ -23,6 +22,9 @@ def test_personal_information_excluded():
             "main_goal": "get_job_in_ai_data",
             "interested_program": "generative_ai_llms",
             "joining_timeline": "immediately",
+            "preferred_language": "Hindi",
+            "best_time_to_call": "Evening",
+            "contact_consent": True,
         },
     )
 
@@ -31,12 +33,16 @@ def test_personal_information_excluded():
     assert "personal_information" not in payload
 
     professional = payload["education_work"]["working_professional"]
-
     assert "current_salary" not in professional
     assert professional["job_role"] == "Developer"
 
+    goals = payload["candidate_goals"]
+    assert "preferred_language" not in goals
+    assert "best_time_to_call" not in goals
+    assert "contact_consent" not in goals
 
-def test_candidate_goal_data_is_preserved():
+
+def test_candidate_goal_scoring_data_is_preserved():
     lead = LeadEvaluationRequest(
         candidate_goals={
             "main_goal": "learn_new_skill",
@@ -49,6 +55,8 @@ def test_candidate_goal_data_is_preserved():
     payload = build_evaluator_payload(lead)
 
     assert payload["candidate_goals"]["main_goal"] == "learn_new_skill"
+    assert payload["candidate_goals"]["interested_program"] == "python_with_ai"
+    assert payload["candidate_goals"]["joining_timeline"] == "within_1_month"
     assert payload["candidate_goals"]["additional_question"] == (
         "Please explain the course."
     )

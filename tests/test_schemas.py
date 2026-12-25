@@ -80,3 +80,16 @@ def test_one_education_work_branch_is_valid():
     )
 
     assert education.homemaker_career_restart is not None
+
+
+def test_empty_additional_question_is_allowed():
+    lead = LeadEvaluationRequest(
+        candidate_goals={
+            "main_goal": "learn_new_skill",
+            "interested_program": "python_with_ai",
+            "joining_timeline": "just_exploring",
+            "additional_question": "",
+        }
+    )
+
+    assert lead.candidate_goals.additional_question == ""

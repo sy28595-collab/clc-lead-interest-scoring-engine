@@ -210,3 +210,21 @@ def test_invalid_content_length_is_rejected():
         response = client.post("/api/v1/evaluate", content=b"x", headers={"content-length": "invalid"})
     assert response.status_code == 400
     assert response.json() == {"detail": "Invalid Content-Length header."}
+
+
+def test_streamed_request_body_without_content_length_is_rejected(monkeypatch):
+    monkeypatch.setattr("app.core.config.settings.MAX_REQUEST_BODY_BYTES", 1024)
+
+    def chunks():
+        yield b"x" * 700
+        yield b"y" * 700
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/evaluate",
+            content=chunks(),
+            headers={"transfer-encoding": "chunked"},
+        )
+
+    assert response.status_code == 413
+    assert response.json() == {"detail": "Request body is too large."}

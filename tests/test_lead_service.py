@@ -60,3 +60,70 @@ def test_candidate_goal_scoring_data_is_preserved():
     assert payload["candidate_goals"]["additional_question"] == (
         "Please explain the course."
     )
+
+
+def test_excluded_personal_and_financial_fields_do_not_change_evaluator_payload():
+    base = {
+        "candidate_goals": {
+            "main_goal": "get_job_in_ai_data",
+            "interested_program": "generative_ai_llms",
+            "joining_timeline": "immediately",
+            "additional_question": "I want to join the upcoming batch.",
+        }
+    }
+    first = LeadEvaluationRequest(
+        **base,
+        personal_information={
+            "full_name": "Candidate A",
+            "mobile": "9876543210",
+            "city": "Agra",
+            "gender": "Male",
+        },
+        education_work={
+            "working_professional": {
+                "work_category": "technical",
+                "job_role": "Developer",
+                "current_salary": "25000",
+            }
+        },
+    )
+    second = LeadEvaluationRequest(
+        **base,
+        personal_information={
+            "full_name": "Candidate B",
+            "mobile": "9123456780",
+            "city": "Delhi",
+            "gender": "Female",
+        },
+        education_work={
+            "working_professional": {
+                "work_category": "technical",
+                "job_role": "Developer",
+                "current_salary": "250000",
+            }
+        },
+    )
+
+    assert build_evaluator_payload(first) == build_evaluator_payload(second)
+
+
+def test_non_technical_and_class_12_candidates_are_not_rejected_by_input_schema():
+    lead = LeadEvaluationRequest(
+        education_work={
+            "student_fresher": {
+                "study_status": "graduated",
+                "stream": "non_technical",
+                "course_degree": "Class 12",
+            }
+        },
+        candidate_goals={
+            "main_goal": "get_job_in_ai_data",
+            "interested_program": "generative_ai_llms",
+            "joining_timeline": "within_1_month",
+        },
+    )
+
+    payload = build_evaluator_payload(lead)
+
+    assert payload["education_work"]["student_fresher"]["stream"] == "non_technical"
+    assert payload["education_work"]["student_fresher"]["course_degree"] == "Class 12"

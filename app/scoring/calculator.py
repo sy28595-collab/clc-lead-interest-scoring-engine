@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import math
 
 from app.scoring.weights import (
     FACTOR_WEIGHTS,
@@ -38,9 +39,16 @@ def calculate_score(evaluations: dict) -> ScoringResult:
             continue
 
         if score is None:
-            continue
+            raise ValueError(
+                f"Evaluated factor is missing a score: {factor}"
+            )
 
-        if not 0 <= score <= 10:
+        if (
+            isinstance(score, bool)
+            or not isinstance(score, (int, float))
+            or not math.isfinite(score)
+            or not 0 <= score <= 10
+        ):
             raise ValueError(
                 f"Invalid score for factor: {factor}"
             )

@@ -4,7 +4,7 @@ from app.ai.prompts import PROMPT_VERSION, SYSTEM_PROMPT
 def test_prompt_has_explicit_nontechnical_and_class_12_fairness_rules():
     prompt = SYSTEM_PROMPT.lower()
 
-    assert PROMPT_VERSION == "1.2"
+    assert PROMPT_VERSION == "1.3"
     assert "never assign a low score solely because a candidate is non-technical" in prompt
     assert "class 12" in prompt
     assert "not_evaluated rather than guessing" in prompt

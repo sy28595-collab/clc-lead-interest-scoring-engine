@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from app.ai.ai_evaluator import AIEvaluator
@@ -15,24 +15,92 @@ from app.database import models
 logger = configure_logging()
 
 
+class RequestBodyTooLarge(Exception):
+    """Raised when streamed request bytes exceed the configured limit."""
+
+
+class RequestBodyLimitMiddleware:
+    """Enforce request size for both Content-Length and streamed bodies."""
+
+    def __init__(self, app, max_body_bytes: int):
+        self.app = app
+        self.max_body_bytes = max_body_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        headers = dict(scope.get("headers", []))
+        raw_content_length = headers.get(b"content-length")
+        if raw_content_length is not None:
+            try:
+                content_length = int(raw_content_length)
+            except (TypeError, ValueError):
+                response = JSONResponse(
+                    status_code=400,
+                    content={"detail": "Invalid Content-Length header."},
+                )
+                await response(scope, receive, send)
+                return
+
+            if content_length < 0:
+                response = JSONResponse(
+                    status_code=400,
+                    content={"detail": "Invalid Content-Length header."},
+                )
+                await response(scope, receive, send)
+                return
+
+            if content_length > self.max_body_bytes:
+                response = JSONResponse(
+                    status_code=413,
+                    content={"detail": "Request body is too large."},
+                )
+                await response(scope, receive, send)
+                return
+
+        received_bytes = 0
+        response_started = False
+
+        async def limited_receive():
+            nonlocal received_bytes
+            message = await receive()
+            if message["type"] == "http.request":
+                received_bytes += len(message.get("body", b""))
+                if received_bytes > self.max_body_bytes:
+                    raise RequestBodyTooLarge
+            return message
+
+        async def tracked_send(message):
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, tracked_send)
+        except RequestBodyTooLarge:
+            if response_started:
+                raise
+            response = JSONResponse(
+                status_code=413,
+                content={"detail": "Request body is too large."},
+            )
+            await response(scope, receive, send)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-
     migrate_database(engine)
-
     provider = create_ai_provider()
-
     app.state.ai_evaluator = AIEvaluator(provider)
-
     logger.info(
         "Application started. Provider: %s",
         settings.LLM_PROVIDER,
     )
-
     yield
-
     engine.dispose()
-
     logger.info("Application shutdown complete.")
 
 
@@ -46,20 +114,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-@app.middleware("http")
-async def limit_request_body_size(request: Request, call_next):
-    content_length = request.headers.get("content-length")
-    if content_length is not None:
-        try:
-            request_size = int(content_length)
-        except ValueError:
-            return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length header."})
-        if request_size < 0:
-            return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length header."})
-        if request_size > settings.MAX_REQUEST_BODY_BYTES:
-            return JSONResponse(status_code=413, content={"detail": "Request body is too large."})
-    return await call_next(request)
-
+app.add_middleware(
+    RequestBodyLimitMiddleware,
+    max_body_bytes=settings.MAX_REQUEST_BODY_BYTES,
+)
 
 app.include_router(router)
 

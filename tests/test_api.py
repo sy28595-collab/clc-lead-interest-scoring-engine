@@ -132,13 +132,15 @@ def test_provider_or_service_failure_returns_502(monkeypatch):
 
 
 def test_no_evaluable_factors_returns_422(monkeypatch):
+    from app.scoring.calculator import NoEvaluableFactorsError
+
     monkeypatch.setattr(
         "app.main.create_ai_provider",
         lambda: object(),
     )
 
     def raise_no_evidence(**kwargs):
-        raise ValueError(
+        raise NoEvaluableFactorsError(
             "No factors could be evaluated. A final score and label cannot be generated."
         )
 
@@ -161,3 +163,36 @@ def test_no_evaluable_factors_returns_422(monkeypatch):
 
     assert response.status_code == 422
     assert "No factors could be evaluated" in response.json()["detail"]
+
+
+
+def test_ai_validation_value_error_returns_502_not_422(monkeypatch):
+    monkeypatch.setattr(
+        "app.main.create_ai_provider",
+        lambda: object(),
+    )
+
+    def raise_invalid_ai_output(**kwargs):
+        raise ValueError("AI returned invalid factor data")
+
+    monkeypatch.setattr(
+        "app.api.routes.evaluate_lead",
+        raise_invalid_ai_output,
+    )
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/evaluate",
+            json={
+                "candidate_goals": {
+                    "main_goal": "get_job_in_ai_data",
+                    "interested_program": "generative_ai_llms",
+                    "joining_timeline": "immediately",
+                }
+            },
+        )
+
+    assert response.status_code == 502
+    assert response.json() == {
+        "detail": "Lead evaluation could not be completed."
+    }

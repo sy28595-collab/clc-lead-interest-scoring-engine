@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 from app.ai.ai_evaluator import AIEvaluator
 from app.ai.provider_factory import create_ai_provider
@@ -143,6 +144,30 @@ def root():
 
 @app.get("/health")
 def health_check():
+    """Liveness probe: the API process is running."""
     return {
         "status": "healthy",
     }
+
+
+@app.get("/ready")
+def readiness_check():
+    """Readiness probe: database and AI provider are configured."""
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception:
+        logger.error("Readiness check failed: database unavailable.")
+        return JSONResponse(
+            status_code=503,
+            content={"status": "not_ready", "reason": "database_unavailable"},
+        )
+
+    evaluator = getattr(app.state, "ai_evaluator", None)
+    if evaluator is None or evaluator.provider is None:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "not_ready", "reason": "ai_provider_unavailable"},
+        )
+
+    return {"status": "ready"}

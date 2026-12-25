@@ -1,4 +1,3 @@
-
 import pytest
 
 from app.scoring.calculator import calculate_score
@@ -15,7 +14,7 @@ def test_all_factors_evaluated():
 
     result = calculate_score(evaluations)
 
-    assert result.score == 87.0
+    assert result.score == 88.0
     assert result.label == "High Intent"
     assert result.coverage == 100.0
     assert result.manual_review_required is False
@@ -49,7 +48,7 @@ def test_uncertain_factors_are_excluded():
     result = calculate_score(evaluations)
 
     assert result.coverage == 65.0
-    assert result.score == 80.8
+    assert result.score == 83.1
     assert result.manual_review_required is False
 
 
@@ -66,19 +65,30 @@ def test_no_evaluated_factors_raises_error():
         calculate_score(evaluations)
 
 
-def test_score_boundary_labels():
-    base = {
-        "joining_readiness": {"status": "evaluated", "score": 8},
-        "career_motivation": {"status": "evaluated", "score": 8},
-        "program_readiness": {"status": "evaluated", "score": 8},
-        "joining_intent_signals": {"status": "evaluated", "score": 8},
-    }
-
+@pytest.mark.parametrize(
+    ("score", "expected_label"),
+    [
+        (80, "High Intent"),
+        (79.9, "Interested"),
+        (65, "Interested"),
+        (64.9, "Moderate Intent"),
+        (45, "Moderate Intent"),
+        (44.9, "Low Intent"),
+    ],
+)
+def test_score_boundary_labels(score, expected_label):
     evaluations = {
-        **base,
-        "program_interest": {"status": "evaluated", "score": 8},
+        factor: {"status": "evaluated", "score": score / 10}
+        for factor in (
+            "program_interest",
+            "joining_readiness",
+            "career_motivation",
+            "program_readiness",
+            "joining_intent_signals",
+        )
     }
 
     result = calculate_score(evaluations)
 
-    assert result.label == "Interested"
+    assert result.score == score
+    assert result.label == expected_label

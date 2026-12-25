@@ -4,7 +4,7 @@ from app.ai.prompts import PROMPT_VERSION, SYSTEM_PROMPT
 def test_prompt_has_explicit_nontechnical_and_class_12_fairness_rules():
     prompt = SYSTEM_PROMPT.lower()
 
-    assert PROMPT_VERSION == "1.3"
+    assert PROMPT_VERSION == "1.4"
     assert "never assign a low score solely because a candidate is non-technical" in prompt
     assert "class 12" in prompt
     assert "not_evaluated rather than guessing" in prompt
@@ -27,3 +27,11 @@ def test_prompt_requires_specific_preparation_evidence_not_degree_label():
     assert "must not determine" in prompt
     assert "specific evidence of relevant" in prompt
     assert "program_readiness not_evaluated rather than guessing" in prompt
+
+
+def test_prompt_does_not_award_high_career_motivation_from_goal_category_alone():
+    prompt = SYSTEM_PROMPT.lower()
+
+    assert "do not assign 10 or 8 based on main_goal alone" in prompt
+    assert "explicit, strong motivation evidence" in prompt
+    assert "main_goal is a selected category" in prompt

@@ -7,7 +7,7 @@ from app.ai.provider_factory import create_ai_provider
 from app.api.routes import router
 from app.core.config import settings
 from app.core.logging_config import configure_logging
-from app.database.base import Base
+from app.database.migrations import migrate_database
 from app.database.session import engine
 from app.database import models
 
@@ -17,7 +17,7 @@ logger = configure_logging()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
-    Base.metadata.create_all(bind=engine)
+    migrate_database(engine)
 
     provider = create_ai_provider()
 

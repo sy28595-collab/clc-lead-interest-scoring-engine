@@ -22,7 +22,7 @@ def test_prompt_does_not_use_employment_or_career_break_as_motivation_proxy():
 def test_prompt_requires_specific_preparation_evidence_not_degree_label():
     prompt = SYSTEM_PROMPT.lower()
 
-    assert PROMPT_VERSION == "1.3"
+    assert PROMPT_VERSION == "1.4"
     assert "a degree title" in prompt
     assert "must not determine" in prompt
     assert "specific evidence of relevant" in prompt
@@ -34,4 +34,4 @@ def test_prompt_does_not_award_high_career_motivation_from_goal_category_alone()
 
     assert "do not assign 10 or 8 based on main_goal alone" in prompt
     assert "explicit, strong motivation evidence" in prompt
-    assert "main_goal is a selected category" in prompt
+    assert "main_goal field is a selected category" in prompt

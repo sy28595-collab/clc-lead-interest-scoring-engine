@@ -373,7 +373,8 @@ The successful company-facing response must contain **exactly two fields**:
 
 Do not expose factor scores, evidence, coverage, contradictions, manual-review flags, provider details or internal audit data in the successful response.
 
-Planned health endpoint: `GET /health`  
+Health/liveness endpoint: `GET /health`  
+Readiness endpoint: `GET /ready` (checks database connectivity and AI provider configuration).  
 Interactive API documentation: `/docs`
 
 Error response behaviour and the no-evaluated-factors case must be specified and tested separately while preserving the successful response contract.
@@ -381,7 +382,7 @@ Error response behaviour and the no-evaluated-factors case must be specified and
 ## 15. Internal data retention
 
 The internal database may retain:
-- Candidate/form record and original input JSON
+- Minimized scoring input JSON (not the full original form or direct personal identifiers)
 - Individual factor scores and statuses
 - Reasons and supporting evidence
 - Missing/uncertain factors
@@ -571,7 +572,7 @@ python -m pytest -v
 python -m pytest --cov=app --cov-report=term-missing
 ```
 
-The test suite includes scoring boundaries, missing-evidence handling, evaluator-payload exclusions, API response shape, API validation/failure behaviour and database migration idempotency.
+The test suite includes scoring boundaries, missing-evidence handling, evaluator-payload exclusions, API response shape, API validation/failure behaviour, readiness checks and database migration idempotency.
 
 ### Current limitations before production
 

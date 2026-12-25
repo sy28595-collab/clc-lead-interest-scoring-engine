@@ -48,5 +48,5 @@ def test_prompt_requires_strict_readiness_evidence_gate_for_all_qualifications()
 def test_prompt_separates_joining_intent_from_career_motivation():
     prompt = SYSTEM_PROMPT.lower()
 
-    assert "it is NOT career" in prompt
+    assert "it is not career" in prompt
     assert "do not reuse joining-intent evidence as career-motivation evidence" in prompt

@@ -2,7 +2,7 @@
 
 **Project type:** AI-powered backend evaluation engine  
 **Specification version:** 1.0  
-**Implementation status:** Requirements documented; implementation pending
+**Implementation status:** Backend implemented; automated tests and local Gemini integration verified. Production readiness still requires company-form contract confirmation, representative fairness evaluation, security review and deployment validation.
 
 ## 1. Overview
 
@@ -528,3 +528,56 @@ This is a proposed modular structure and can be refined without changing approve
 The engine is ready for company evaluation when input validation, all five factor rubrics, provider abstraction, Gemini evaluation, deterministic scoring, evidence coverage, manual-review rules, contradiction handling, labels, database persistence, exact API response contract, automated tests and security/privacy checks have been implemented and validated.
 
 **Project goal:** Build a reusable, fair, evidence-based and provider-independent backend engine that evaluates company counselling form submissions and returns a consistent lead interest score and label through an API.
+
+
+## 21. Current implementation and local setup
+
+The repository currently includes the FastAPI application, Pydantic request and AI-output schemas, Gemini provider adapter, provider factory, deterministic scoring, database persistence and automated tests.
+
+### Run locally
+
+1. Create and activate a Python virtual environment.
+2. Install dependencies:
+
+```powershell
+pip install -r requirements.txt
+```
+
+3. Copy `.env.example` to `.env` and configure `LLM_PROVIDER`, `LLM_MODEL`, `GEMINI_API_KEY` and `DATABASE_URL`. Keep `.env` private; never commit API keys.
+4. Apply the database schema migration:
+
+```powershell
+python -m app.database.migrations
+```
+
+5. Start the API:
+
+```powershell
+uvicorn app.main:app --reload --port 8010
+```
+
+6. Open `http://127.0.0.1:8010/docs` for Swagger documentation.
+
+### Database migration
+
+The migration command is safe to rerun. It creates missing tables and adds missing evaluation metadata columns to an existing `lead_evaluations` table without deleting existing records. It currently handles the metadata columns `provider_name`, `model_name`, `prompt_version` and `ruleset_version`.
+
+### Automated tests
+
+Run:
+
+```powershell
+python -m pytest -v
+python -m pytest --cov=app --cov-report=term-missing
+```
+
+The test suite includes scoring boundaries, missing-evidence handling, evaluator-payload exclusions, API response shape, API validation/failure behaviour and database migration idempotency.
+
+### Current limitations before production
+
+- Gemini is the implemented provider; Claude is not yet implemented.
+- The no-evaluable-factor case currently returns HTTP 422; the company must approve this error behaviour.
+- The detailed meaning of a material contradiction needs a versioned operational rule.
+- Fairness tests verify input exclusions and schema acceptance. Model-output fairness still requires a representative, reviewed candidate dataset.
+- The request schema and exact live counselling form fields must be reconciled before frontend integration.
+- Authentication, authorization, rate limiting, retention policy, production secrets management and deployment hardening remain deployment requirements.

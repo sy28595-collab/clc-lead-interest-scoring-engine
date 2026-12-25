@@ -1,9 +1,9 @@
-
 import pytest
 from pydantic import ValidationError
 
 from app.schemas.lead import (
     CandidateGoals,
+    EducationWork,
     LeadEvaluationRequest,
     MainGoal,
     InterestedProgram,
@@ -61,3 +61,22 @@ def test_interested_program_is_single_value():
             ],
             joining_timeline="immediately",
         )
+
+
+def test_only_one_education_work_branch_is_allowed():
+    with pytest.raises(ValidationError):
+        EducationWork(
+            student_fresher={"stream": "technical"},
+            working_professional={"work_category": "technical"},
+        )
+
+
+def test_one_education_work_branch_is_valid():
+    education = EducationWork(
+        homemaker_career_restart={
+            "highest_qualification": "not_a_graduate",
+            "career_break": "5_plus_years",
+        }
+    )
+
+    assert education.homemaker_career_restart is not None

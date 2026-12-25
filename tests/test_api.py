@@ -97,3 +97,67 @@ def test_invalid_enum_input_returns_422(monkeypatch):
         )
 
     assert response.status_code == 422
+
+
+def test_provider_or_service_failure_returns_502(monkeypatch):
+    monkeypatch.setattr(
+        "app.main.create_ai_provider",
+        lambda: object(),
+    )
+
+    def raise_provider_error(**kwargs):
+        raise RuntimeError("simulated provider outage")
+
+    monkeypatch.setattr(
+        "app.api.routes.evaluate_lead",
+        raise_provider_error,
+    )
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/evaluate",
+            json={
+                "candidate_goals": {
+                    "main_goal": "get_job_in_ai_data",
+                    "interested_program": "generative_ai_llms",
+                    "joining_timeline": "immediately",
+                }
+            },
+        )
+
+    assert response.status_code == 502
+    assert response.json() == {
+        "detail": "Lead evaluation could not be completed."
+    }
+
+
+def test_no_evaluable_factors_returns_422(monkeypatch):
+    monkeypatch.setattr(
+        "app.main.create_ai_provider",
+        lambda: object(),
+    )
+
+    def raise_no_evidence(**kwargs):
+        raise ValueError(
+            "No factors could be evaluated. A final score and label cannot be generated."
+        )
+
+    monkeypatch.setattr(
+        "app.api.routes.evaluate_lead",
+        raise_no_evidence,
+    )
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/evaluate",
+            json={
+                "candidate_goals": {
+                    "main_goal": "learn_new_skill",
+                    "interested_program": "not_sure",
+                    "joining_timeline": "just_exploring",
+                }
+            },
+        )
+
+    assert response.status_code == 422
+    assert "No factors could be evaluated" in response.json()["detail"]

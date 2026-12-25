@@ -67,7 +67,7 @@ class RequestBodyLimitMiddleware:
             message = await receive()
             if message["type"] == "http.request":
                 received_bytes += len(message.get("body", b""))
-                if received_bytes > self.max_body_bytes:
+                if received_bytes > settings.MAX_REQUEST_BODY_BYTES:
                     raise RequestBodyTooLarge
             return message
 

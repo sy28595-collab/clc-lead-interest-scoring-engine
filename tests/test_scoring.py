@@ -92,3 +92,40 @@ def test_score_boundary_labels(score, expected_label):
 
     assert result.score == score
     assert result.label == expected_label
+
+
+def test_exactly_sixty_percent_coverage_does_not_trigger_manual_review():
+    evaluations = {
+        "program_interest": {"status": "evaluated", "score": 8},
+        "joining_readiness": {"status": "evaluated", "score": 8},
+        "career_motivation": {"status": "evaluated", "score": 8},
+        "program_readiness": {"status": "not_evaluated", "score": None},
+        "joining_intent_signals": {"status": "not_evaluated", "score": None},
+    }
+
+    result = calculate_score(evaluations)
+
+    assert result.coverage == 65.0
+    assert result.manual_review_required is False
+
+
+def test_out_of_range_factor_score_is_rejected():
+    evaluations = {
+        "program_interest": {"status": "evaluated", "score": 10.1},
+    }
+
+    with pytest.raises(ValueError, match="Invalid score"):
+        calculate_score(evaluations)
+
+
+def test_zero_factor_score_is_valid_evidence_not_missing_data():
+    evaluations = {
+        "program_interest": {"status": "evaluated", "score": 0},
+    }
+
+    result = calculate_score(evaluations)
+
+    assert result.score == 0.0
+    assert result.label == "Low Intent"
+    assert result.coverage == 25.0
+    assert result.manual_review_required is True

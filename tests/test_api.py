@@ -271,3 +271,26 @@ def test_security_headers_are_present():
     assert response.headers["permissions-policy"] == (
         "camera=(), microphone=(), geolocation=()"
     )
+
+
+def test_readiness_endpoint_returns_503_when_provider_is_not_configured(monkeypatch):
+    monkeypatch.setattr("app.main.create_ai_provider", lambda: None)
+
+    with TestClient(app) as client:
+        response = client.get("/ready")
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "status": "not_ready",
+        "reason": "ai_provider_unavailable",
+    }
+
+
+def test_readiness_endpoint_returns_ready_when_database_and_provider_available(monkeypatch):
+    monkeypatch.setattr("app.main.create_ai_provider", lambda: object())
+
+    with TestClient(app) as client:
+        response = client.get("/ready")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready"}

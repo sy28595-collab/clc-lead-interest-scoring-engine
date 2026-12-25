@@ -6,3 +6,5 @@ __pycache__/
 .coverage
 htmlcov/
 *.db
+.env.*
+!.env.example

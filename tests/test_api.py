@@ -195,3 +195,18 @@ def test_ai_validation_value_error_returns_502_not_422(monkeypatch):
     assert response.json() == {
         "detail": "Lead evaluation could not be completed."
     }
+
+
+def test_oversized_content_length_is_rejected(monkeypatch):
+    monkeypatch.setattr("app.core.config.settings.MAX_REQUEST_BODY_BYTES", 1024)
+    with TestClient(app) as client:
+        response = client.post("/api/v1/evaluate", content=b"x", headers={"content-length": "2048"})
+    assert response.status_code == 413
+    assert response.json() == {"detail": "Request body is too large."}
+
+
+def test_invalid_content_length_is_rejected():
+    with TestClient(app) as client:
+        response = client.post("/api/v1/evaluate", content=b"x", headers={"content-length": "invalid"})
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Invalid Content-Length header."}

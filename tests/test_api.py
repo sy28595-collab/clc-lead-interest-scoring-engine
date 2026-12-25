@@ -40,3 +40,60 @@ def test_evaluate_without_provider(monkeypatch):
         )
 
     assert response.status_code == 503
+
+
+def test_successful_evaluation_returns_exact_company_contract(monkeypatch):
+    from app.ai.ai_evaluator import AIEvaluator
+    from app.schemas.response import LeadEvaluationResponse
+
+    monkeypatch.setattr(
+        "app.main.create_ai_provider",
+        lambda: object(),
+    )
+    monkeypatch.setattr(
+        "app.api.routes.evaluate_lead",
+        lambda **kwargs: LeadEvaluationResponse(
+            score=85.5,
+            label="High Intent",
+        ),
+    )
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/evaluate",
+            json={
+                "candidate_goals": {
+                    "main_goal": "get_job_in_ai_data",
+                    "interested_program": "generative_ai_llms",
+                    "joining_timeline": "immediately",
+                }
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "score": 85.5,
+        "label": "High Intent",
+    }
+    assert set(response.json()) == {"score", "label"}
+
+
+def test_invalid_enum_input_returns_422(monkeypatch):
+    monkeypatch.setattr(
+        "app.main.create_ai_provider",
+        lambda: object(),
+    )
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/evaluate",
+            json={
+                "candidate_goals": {
+                    "main_goal": "not_a_valid_goal",
+                    "interested_program": "generative_ai_llms",
+                    "joining_timeline": "immediately",
+                }
+            },
+        )
+
+    assert response.status_code == 422

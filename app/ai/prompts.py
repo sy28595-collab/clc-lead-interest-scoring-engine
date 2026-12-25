@@ -117,9 +117,6 @@ without automatically triggering manual review.
 
 Return only structured output matching the requested schema. Do not calculate
 the final weighted score or label; the Python scoring module does that.
-"""
-
-
 CAREER MOTIVATION FAIRNESS:
 - Assess clarity of the stated main goal, not the candidate's current
   employment status, job title, salary, education level, or career-break length.
@@ -128,3 +125,4 @@ CAREER MOTIVATION FAIRNESS:
 - Do not infer strong motivation merely from holding a technical job or degree.
 - If the supplied data does not contain enough evidence about motivation,
   use not_evaluated instead of making assumptions.
+"""

@@ -129,3 +129,35 @@ def test_zero_factor_score_is_valid_evidence_not_missing_data():
     assert result.label == "Low Intent"
     assert result.coverage == 25.0
     assert result.manual_review_required is True
+
+
+def test_evaluated_factor_without_score_is_rejected():
+    evaluations = {
+        "program_interest": {"status": "evaluated", "score": None},
+    }
+
+    with pytest.raises(ValueError, match="missing a score"):
+        calculate_score(evaluations)
+
+
+def test_decimal_factor_scores_are_weighted_and_rounded():
+    evaluations = {
+        "program_interest": {"status": "evaluated", "score": 8.5},
+        "joining_readiness": {"status": "evaluated", "score": 7.5},
+    }
+
+    result = calculate_score(evaluations)
+
+    assert result.score == 80.0
+    assert result.coverage == 50.0
+    assert result.manual_review_required is True
+
+
+@pytest.mark.parametrize("invalid_score", [-0.1, 10.1, float("nan"), float("inf"), True, "8"])
+def test_invalid_factor_score_types_and_ranges_are_rejected(invalid_score):
+    evaluations = {
+        "program_interest": {"status": "evaluated", "score": invalid_score},
+    }
+
+    with pytest.raises(ValueError, match="Invalid score"):
+        calculate_score(evaluations)

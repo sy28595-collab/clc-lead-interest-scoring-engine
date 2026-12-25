@@ -13,6 +13,7 @@ from app.ai.ai_evaluator import AIEvaluator
 from app.database.session import get_db
 from app.schemas.lead import LeadEvaluationRequest
 from app.schemas.response import LeadEvaluationResponse
+from app.scoring.calculator import NoEvaluableFactorsError
 from app.services.lead_service import evaluate_lead
 
 logger = logging.getLogger(__name__)
@@ -48,7 +49,7 @@ def evaluate_candidate(
             db=db,
         )
 
-    except ValueError as exc:
+    except NoEvaluableFactorsError as exc:
         raise HTTPException(
             status_code=422,
             detail=str(exc),

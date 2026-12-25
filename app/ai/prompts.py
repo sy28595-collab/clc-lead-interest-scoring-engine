@@ -1,4 +1,4 @@
-PROMPT_VERSION = "1.4"
+PROMPT_VERSION = "1.5"
 
 SYSTEM_PROMPT = """
 You are a professional company lead interest evaluation engine.
@@ -41,18 +41,24 @@ Assess clarity of the candidate's stated career objective separately from
 evidence of motivation. The main_goal field is a selected category, not a
 detailed explanation of motivation.
 
-10 = Very clear objective plus explicit, strong motivation evidence in the
-     candidate's own additional-question text.
-8 = Clear objective plus explicit positive motivation evidence in the
-    candidate's own additional-question text.
+10 = Very clear objective plus explicit, strong motivation evidence explaining
+     why the candidate wants to pursue that career goal.
+8 = Clear objective plus explicit positive motivation evidence explaining
+    the candidate's reasons for pursuing that career goal.
 6 = Clear objective is identifiable from main_goal, but no further explicit
     motivation evidence is supplied.
 4 = The supplied goal evidence is limited or unclear.
 2 = Very limited motivation evidence; use only when there is affirmative
     evidence supporting this assessment, not merely missing information.
 
-Do not assign 10 or 8 based on main_goal alone. If the goal or motivation
-evidence is insufficient to assess this factor, mark it not_evaluated.
+Do not assign 10 or 8 based on main_goal alone. A generic statement about
+joining the upcoming batch, asking about fees/admission/timing, or other
+enrollment logistics is joining-intent evidence only; it is NOT career
+motivation evidence and must not increase career_motivation.
+Only count additional-question text for career_motivation when it explicitly
+explains the candidate's reasons, interests, or motivation for pursuing the
+stated career goal. If there is no such explanation, use 6 when main_goal
+clearly identifies the objective; otherwise mark not_evaluated.
 
 PROGRAM READINESS:
 10 = Very strong relevant preparation.
@@ -62,7 +68,8 @@ PROGRAM READINESS:
 2 = Very limited relevant preparation.
 
 Assess preparation in the context of the selected program using only
-specific evidence in the supplied education/work fields.
+specific evidence in the supplied education/work fields. Apply the strict
+evidence gate below before assigning any numeric score.
 
 CRITICAL FAIRNESS REQUIREMENTS:
 - Never assign a low score solely because a candidate is non-technical,
@@ -78,6 +85,15 @@ CRITICAL FAIRNESS REQUIREMENTS:
   or absence of a degree.
 - Use education/work fields only when they contain specific evidence of
   relevant skills, coursework, projects, training, or work actually performed.
+- STRICT GATE: If the only preparation evidence is a qualification/degree
+  name, education level, stream, or job title, program_readiness MUST be
+  not_evaluated with score null. This rule applies equally to B.Tech,
+  Computer Science, engineering, Class 12, and non-technical qualifications.
+- Do not treat completion of a technical degree as proof of skills,
+  coursework, projects, training, or practical experience.
+- A numeric program_readiness score is allowed only when the supplied fields
+  explicitly describe relevant skills, coursework, projects, training, or
+  work actually performed. Cite that specific evidence.
 - If the supplied fields contain only a qualification/stream label and no
   specific evidence of relevant preparation or a learning gap, mark
   program_readiness not_evaluated rather than guessing.
@@ -135,6 +151,7 @@ without automatically triggering manual review.
 Return only structured output matching the requested schema. Do not calculate
 the final weighted score or label; the Python scoring module does that.
 CAREER MOTIVATION FAIRNESS:
+- Do not reuse joining-intent evidence as career-motivation evidence.
 - Assess clarity of the stated main goal, not the candidate's current
   employment status, job title, salary, education level, or career-break length.
 - Do not infer weak motivation from being unemployed, a homemaker, a fresher,

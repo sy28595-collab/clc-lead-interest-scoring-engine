@@ -98,14 +98,14 @@ def test_exactly_sixty_percent_coverage_does_not_trigger_manual_review():
     evaluations = {
         "program_interest": {"status": "evaluated", "score": 8},
         "joining_readiness": {"status": "evaluated", "score": 8},
-        "career_motivation": {"status": "evaluated", "score": 8},
-        "program_readiness": {"status": "not_evaluated", "score": None},
+        "career_motivation": {"status": "not_evaluated", "score": None},
+        "program_readiness": {"status": "evaluated", "score": 8},
         "joining_intent_signals": {"status": "not_evaluated", "score": None},
     }
 
     result = calculate_score(evaluations)
 
-    assert result.coverage == 65.0
+    assert result.coverage == 60.0
     assert result.manual_review_required is False
 
 

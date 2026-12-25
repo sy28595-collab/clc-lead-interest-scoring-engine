@@ -329,7 +329,7 @@ Example with only Program Interest (9) and Joining Readiness (8) evaluated:
 
 Coverage is 50%, so manual review is flagged. This score is based on the available evaluated evidence and must be interpreted alongside internal coverage/review information.
 
-If no factor can be evaluated, the score/label behaviour needs a separately approved API edge-case policy before implementation; do not silently invent a numeric score or classify the candidate as zero intent.
+If no factor can be evaluated, the current API returns HTTP 422 because a defensible score and label cannot be generated. The company must approve the frontend message and operational handling for this edge case; do not silently invent a numeric score or classify the candidate as zero intent.
 
 ## 12. Initial labels
 
@@ -346,7 +346,7 @@ Operational meanings:
 - **Moderate Intent:** Some interest, but joining intention/readiness is uncertain.
 - **Low Intent:** Limited demonstrated interest or primarily exploratory behaviour.
 
-These are initial thresholds and may be calibrated later using actual company outcomes. A label is not a guarantee of enrollment. The no-evaluated-factors edge case must be resolved before the production API is considered complete.
+These are initial thresholds and may be calibrated later using actual company outcomes. A label is not a guarantee of enrollment. The no-evaluated-factors edge case currently returns HTTP 422 and requires company approval of the frontend message and operational handling before production.
 
 ## 13. Contradictions, confidence and auditability
 
@@ -360,7 +360,7 @@ Planned endpoint:
 
 `POST /api/v1/evaluate`
 
-The frontend sends the complete validated counselling form JSON. The backend validates, stores the source input, prepares a minimized evaluator payload, calls the configured provider, validates its structured output, calculates the score and label in Python, stores internal evaluation details, and returns the company response.
+The frontend sends the complete validated counselling form JSON. The backend validates it, constructs and persists a minimized scoring payload, calls the configured provider with that minimized payload, validates its structured output, calculates the score and label in Python, stores internal evaluation details, and returns the company response.
 
 The successful company-facing response must contain **exactly two fields**:
 

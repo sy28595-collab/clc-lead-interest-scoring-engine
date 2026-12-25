@@ -18,6 +18,8 @@ class Settings(BaseSettings):
         le=120,
     )
 
+    MAX_REQUEST_BODY_BYTES: int = Field(default=65536, ge=1024, le=1048576)
+
     DATABASE_URL: str = "sqlite:///./clc_leads.db"
 
     model_config = SettingsConfigDict(

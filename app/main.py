@@ -52,7 +52,6 @@ app.include_router(router)
 def root():
     return {
         "message": f"{settings.APP_NAME} API is running",
-        "environment": settings.APP_ENV,
     }
 
 
@@ -60,5 +59,4 @@ def root():
 def health_check():
     return {
         "status": "healthy",
-        "environment": settings.APP_ENV,
     }

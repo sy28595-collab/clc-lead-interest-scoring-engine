@@ -113,11 +113,17 @@ class GeminiProvider(LLMProvider):
             return AIEvaluationResult.model_validate(parsed)
 
         except (ValueError, TypeError):
-            logger.exception("Gemini returned invalid structured evaluation data.")
-            raise
+            # Validation/JSON exceptions may contain model-returned candidate
+            # text. Avoid logging exception payloads or response contents.
+            logger.error("Gemini returned invalid structured evaluation data.")
+            raise RuntimeError(
+                "Gemini returned invalid structured evaluation data."
+            ) from None
 
         except Exception:
-            logger.exception("Gemini evaluation request failed.")
+            # Provider SDK exceptions can include request/response metadata.
+            # Log only a fixed message; never expose raw exception details.
+            logger.error("Gemini evaluation request failed.")
             raise RuntimeError(
                 "Gemini evaluation request failed."
             ) from None

@@ -127,3 +127,28 @@ def test_non_technical_and_class_12_candidates_are_not_rejected_by_input_schema(
 
     assert payload["education_work"]["student_fresher"]["stream"] == "non_technical"
     assert payload["education_work"]["student_fresher"]["course_degree"] == "Class 12"
+
+
+def test_company_college_and_business_names_are_excluded_from_evaluator_payload():
+    lead = LeadEvaluationRequest(
+        education_work={
+            "student_fresher": {
+                "study_status": "graduated",
+                "stream": "technical",
+                "course_degree": "BSc",
+                "passing_year": "2016",
+                "college_university": "Private College Name",
+            }
+        },
+        candidate_goals={
+            "main_goal": "get_job_in_ai_data",
+            "interested_program": "data_science_ai",
+            "joining_timeline": "within_1_month",
+        },
+    )
+
+    payload = build_evaluator_payload(lead)
+    student = payload["education_work"]["student_fresher"]
+
+    assert "college_university" not in student
+    assert "Private College Name" not in str(payload)

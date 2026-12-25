@@ -22,9 +22,8 @@ class RequestBodyTooLarge(Exception):
 class RequestBodyLimitMiddleware:
     """Enforce request size for both Content-Length and streamed bodies."""
 
-    def __init__(self, app, max_body_bytes: int):
+    def __init__(self, app):
         self.app = app
-        self.max_body_bytes = max_body_bytes
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -52,7 +51,7 @@ class RequestBodyLimitMiddleware:
                 await response(scope, receive, send)
                 return
 
-            if content_length > self.max_body_bytes:
+            if content_length > settings.MAX_REQUEST_BODY_BYTES:
                 response = JSONResponse(
                     status_code=413,
                     content={"detail": "Request body is too large."},
@@ -116,7 +115,6 @@ app = FastAPI(
 
 app.add_middleware(
     RequestBodyLimitMiddleware,
-    max_body_bytes=settings.MAX_REQUEST_BODY_BYTES,
 )
 
 app.include_router(router)

@@ -7,6 +7,10 @@ from app.scoring.weights import (
 )
 
 
+class NoEvaluableFactorsError(ValueError):
+    """Raised when no factor has sufficient evidence for scoring."""
+
+
 @dataclass
 class ScoringResult:
     score: float
@@ -45,7 +49,7 @@ def calculate_score(evaluations: dict) -> ScoringResult:
         evaluated_weight += weight
 
     if evaluated_weight == 0:
-        raise ValueError(
+        raise NoEvaluableFactorsError(
             "No factors could be evaluated. "
             "A final score and label cannot be generated."
         )

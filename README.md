@@ -580,4 +580,4 @@ The test suite includes scoring boundaries, missing-evidence handling, evaluator
 - The detailed meaning of a material contradiction needs a versioned operational rule.
 - Fairness tests verify input exclusions and schema acceptance. Model-output fairness still requires a representative, reviewed candidate dataset.
 - The request schema and exact live counselling form fields must be reconciled before frontend integration.
-- Authentication, authorization, rate limiting, retention policy, production secrets management and deployment hardening remain deployment requirements.
+- Authentication and authorization strategy must be agreed with the company before public exposure. Rate limiting should be enforced at the company gateway or deployment edge, or implemented after expected traffic and proxy topology are confirmed. A retention/deletion policy, production secrets management, encrypted storage/backups and deployment hardening remain required.

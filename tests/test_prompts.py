@@ -16,3 +16,14 @@ def test_prompt_does_not_use_employment_or_career_break_as_motivation_proxy():
     assert "do not infer weak motivation from being unemployed" in prompt
     assert "career-break length" in prompt
     assert "use not_evaluated instead of making assumptions" in prompt
+
+
+
+def test_prompt_requires_specific_preparation_evidence_not_degree_label():
+    prompt = SYSTEM_PROMPT.lower()
+
+    assert PROMPT_VERSION == "1.3"
+    assert "a degree title" in prompt
+    assert "must not determine" in prompt
+    assert "specific evidence of relevant" in prompt
+    assert "program_readiness not_evaluated rather than guessing" in prompt

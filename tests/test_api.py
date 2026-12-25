@@ -23,7 +23,10 @@ def test_root_endpoint():
     assert "message" in response.json()
 
 
-def test_evaluate_without_provider():
+def test_evaluate_without_provider(monkeypatch):
+    # Isolate this test from the developer's local .env configuration.
+    monkeypatch.setattr("app.main.create_ai_provider", lambda: None)
+
     with TestClient(app) as client:
         response = client.post(
             "/api/v1/evaluate",

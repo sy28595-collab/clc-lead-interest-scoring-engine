@@ -1,8 +1,7 @@
-
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 
 class MainGoal(str, Enum):
@@ -86,6 +85,22 @@ class EducationWork(BaseModel):
     homemaker_career_restart: Optional[HomemakerCareerRestart] = None
     business_freelancer: Optional[BusinessFreelancer] = None
 
+    @model_validator(mode="after")
+    def validate_single_work_category(self):
+        selected_categories = [
+            self.student_fresher,
+            self.working_professional,
+            self.homemaker_career_restart,
+            self.business_freelancer,
+        ]
+
+        if sum(category is not None for category in selected_categories) > 1:
+            raise ValueError(
+                "Only one education/work category can be submitted."
+            )
+
+        return self
+
 
 class CandidateGoals(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -93,7 +108,10 @@ class CandidateGoals(BaseModel):
     main_goal: MainGoal
     interested_program: InterestedProgram
     joining_timeline: JoiningTimeline
-    additional_question: Optional[str] = None
+    additional_question: Optional[str] = Field(
+        default=None,
+        max_length=5000,
+    )
 
     preferred_language: Optional[str] = None
     best_time_to_call: Optional[str] = None

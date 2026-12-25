@@ -213,18 +213,48 @@ def test_invalid_content_length_is_rejected():
 
 
 def test_streamed_request_body_without_content_length_is_rejected(monkeypatch):
+    import asyncio
+
+    from app.main import RequestBodyLimitMiddleware
+
     monkeypatch.setattr("app.core.config.settings.MAX_REQUEST_BODY_BYTES", 1024)
 
-    def chunks():
-        yield b"x" * 700
-        yield b"y" * 700
+    messages = [
+        {"type": "http.request", "body": b"x" * 700, "more_body": True},
+        {"type": "http.request", "body": b"y" * 700, "more_body": False},
+    ]
+    sent = []
 
-    with TestClient(app) as client:
-        response = client.post(
-            "/api/v1/evaluate",
-            content=chunks(),
-            headers={"transfer-encoding": "chunked"},
-        )
+    async def receive():
+        return messages.pop(0)
 
-    assert response.status_code == 413
-    assert response.json() == {"detail": "Request body is too large."}
+    async def send(message):
+        sent.append(message)
+
+    async def downstream(scope, receive, send):
+        while True:
+            message = await receive()
+            if not message.get("more_body", False):
+                break
+
+    middleware = RequestBodyLimitMiddleware(downstream)
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/api/v1/evaluate",
+        "headers": [(b"transfer-encoding", b"chunked")],
+    }
+
+    asyncio.run(middleware(scope, receive, send))
+
+    response_start = next(
+        message for message in sent
+        if message["type"] == "http.response.start"
+    )
+    response_body = next(
+        message for message in sent
+        if message["type"] == "http.response.body"
+    )
+
+    assert response_start["status"] == 413
+    assert b"Request body is too large." in response_body["body"]

@@ -258,3 +258,16 @@ def test_streamed_request_body_without_content_length_is_rejected(monkeypatch):
 
     assert response_start["status"] == 413
     assert b"Request body is too large." in response_body["body"]
+
+
+def test_security_headers_are_present():
+    with TestClient(app) as client:
+        response = client.get("/health")
+
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["permissions-policy"] == (
+        "camera=(), microphone=(), geolocation=()"
+    )

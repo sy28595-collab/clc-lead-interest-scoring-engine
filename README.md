@@ -321,7 +321,7 @@ Example with all five factors:
 | Program Readiness | 8 | 10 |
 | Joining Intent Signals | 9 | 25 |
 
-`final_score = (9*25 + 8*25 + 8*15 + 8*10 + 9*25) / 100 * 10 = 85.5`
+`final_score = (9*25 + 8*25 + 8*15 + 8*10 + 9*25) / 100 * 10 = 85.0`
 
 Example with only Program Interest (9) and Joining Readiness (8) evaluated:
 
